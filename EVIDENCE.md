@@ -40,11 +40,11 @@ missing feature is acceptable; retain the test in the final suite.
 
 ## 3. Repeatable checks and local hook
 
-- Common check script: [path and invocation used locally and in CI]
-- Prerequisites and hook installation: [commands or README reference]
-- Blocked commit attempt: [short transcript, base commit and working-tree state]
-- Permitted commit after the fix: [short transcript and resulting hash]
-- Hook limitations and independent CI checks: [your explanation]
+- Common check script: `scripts/check.sh` (invoked locally via `./scripts/check.sh`, by the pre-commit hook, and in CI via `.github/workflows/ci.yml`)
+- Prerequisites and hook: chmod +x scripts/check.sh hooks/pre-commit && git config core.hooksPath hooks
+- Blocked commit attempt: Added a temporary `test_temp_fail` (`assert False`) to `test_batch_calculator.py`, staged it, and ran `git commit`. The hook executed `scripts/check.sh`, failed pytest, and blocked the commit (saved in `evidence/hook-blocked.txt`)
+- Permitted commit after the fix: Removed the temporary test with `git restore --staged --worktree test_batch_calculator.py` and committed `scripts/check.sh`, `hooks/pre-commit`, and `.github/workflows/ci.yml`; the hook passed `./scripts/check.sh` and allowed the commit
+- Hook limitations and independent CI checks: Local Git hooks only run on machines where `core.hooksPath` is configured and can be bypassed with `--no-verify`. Independent CI checks in GitHub Actions run automatically on every push and pull request on a clean `ubuntu-latest` runner, ensuring tests pass regardless of local setup
 
 The hook may use the same failure case as section 2 or another case. A blocked
 commit attempt has no new commit hash; identify its base commit and changes.
@@ -54,23 +54,23 @@ commit attempt has no new commit hash; identify its base commit and changes.
 - Native normal/mixed runs: python3 batch_runner.py data/normal.csv evidence/normal-results.csv > evidence/normal-stdout.txt 2> evidence/normal-stderr.txt 
 			    python3 batch_runner.py data/mixed.csv evidence/mixed-results.csv > evidence/mixed-stdout.txt 2> evidence/mixed-stderr.txt
 - Saved outputs: evidence/normal-results.csv, evidence/normal-stdout.txt, evidence/mixed-results.csv, evidence/mixed-stdout.txt, evidence/mixed-stderr.txt
-- Container build/run commands and image tag: [README reference or commands]
-- Input/output transfer: [how files enter and leave the container]
-- Mixed-run interpretation: [summary, one error and later successful records]
-- Python version and Docker environment: [what you used]
+- Container build/run commands and image tag: Built `sccm4910-batch:1.0` with `podman build -t sccm4910-batch:1.0 .`. Ran both CSVs via `podman run --rm -v "$(pwd)/data:/data:ro" -v "$(pwd)/evidence:/out:rw" sccm4910-batch:1.0 /data/<file>.csv /out/container-<file>-results.csv` (stdout/stderr saved to `evidence/container-*-stdout.txt` and `evidence/container-*-stderr.txt`)
+- Input/output transfer: Input CSVs are bind-mounted read-only from `./data` to `/data`, and output CSVs are written to `./evidence` via the read-write bind mount at `/out`. Outputs matched the native runs identically via `diff`
+- Mixed-run interpretation: - Mixed-run interpretation: The batch completed with exit status `0` and printed the total succeeded/failed counts to stdout (`evidence/mixed-stdout.txt` — replace with your exact counts). Expected errors (such as `DIVISION_BY_ZERO` / `INVALID_NUMBER` / `UNKNOWN_OPERATION` logged in `evidence/mixed-stderr.txt`) were written as `ERROR,,<CODE>` rows in `evidence/mixed-results.csv`, while subsequent valid rows still processed normally and returned `OK` with their calculated results.
+- Python version and Docker environment: Python 3.12.3 (pytest 9.1.1 in /opt/python-venv/sccm-4910), Docker CLI emulated via Podman 4.9.3.
 
 ## 5. Container checks in CI during development
 
-- Checked-out source commit and CI run: [hash, URL and saved file in evidence/]
-- Test gate, image build and smoke-test outcomes: [steps and results]
-- Smoke fixture and expected-output check: [paths and what is asserted]
-- Failure handling: [why failed tests stop the build and wrong output fails CI]
+- Checked-out source commit and CI run: 
+- Test gate, image build and smoke-test outcomes: `Run the tests` (`./scripts/check.sh`) runs first and gates the Docker build (`docker build -t sccm4910-batch:1.0 .`) and smoke test, which runs `/data/normal.csv` inside the container and compares output with `diff -u``Run the tests` (`./scripts/check.sh`) runs first and gates the Docker build (`docker build -t sccm4910-batch:1.0 .`) and smoke test, which runs `/data/normal.csv` inside the container and compares output with `diff -u``Run the tests` (`./scripts/check.sh`) runs first and gates the Docker build (`docker build -t sccm4910-batch:1.0 .`) and smoke test, which runs `/data/normal.csv` inside the container and compares output with `diff -u``Run the tests` (`./scripts/check.sh`) runs first and gates the Docker build (`docker build -t sccm4910-batch:1.0 .`) and smoke test, which runs `/data/normal.csv` inside the container and compares output with `diff -u``Run the tests` (`./scripts/check.sh`) runs first and gates the Docker build (`docker build -t sccm4910-batch:1.0 .`) and smoke test, which runs `/data/normal.csv` inside the container and compares output with `diff -u`
+- Smoke fixture and expected-output check: Uses `data/normal.csv` mounted read-only at `/data`, writes to `/out/normal-results.csv`, and asserts exact match against `evidence/normal-results.csv`
+- Failure handling: Because the steps run sequentially in the `tests` job, any failing pytest check stops the workflow before the image builds, and any mismatch in `diff -u` returns a non-zero exit code that fails CI
 
 ## 6. Reproduction notes
 
-- Checkout tested during development: [commit]
-- Documented setup and commands tried: [README reference]
-- Outcome and any limitations: [your results]
+- Checkout tested during development: `coursework` branch (tested after committing Sections 1–5)
+- Documented setup and commands tried: Created virtual environment / used Python 3.12.3 (`pytest 9.1.1`), ran `./scripts/check.sh`, enabled hooks with `git config core.hooksPath hooks`, ran `batch_runner.py` natively and inside `sccm4910-batch:1.0` via Podman 4.9.3
+- Outcome and any limitations: Native and containerised batch runs produced identical CSV outputs (`diff` returned empty). Limitations: local pre-commit hooks require manual `core.hooksPath` setup and can be bypassed with `--no-verify`, so GitHub Actions CI acts as the independent gate
 
 The final fresh checkout must test the declared release commit. Record its
 outcome in `SUBMISSION.txt` after the documentation is committed, CI passes

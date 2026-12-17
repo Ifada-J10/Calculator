@@ -22,3 +22,13 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
       - name: Run the tests
         run: ./scripts/check.sh
+      - name: Build Docker image
+        run: docker build -t sccm4910-batch:1.0 .
+      - name: Smoke test container
+        run: |
+          mkdir -p /tmp/ci-out
+          docker run --rm \
+            -v "$(pwd)/data:/data:ro" \
+            -v "/tmp/ci-out:/out:rw" \
+            sccm4910-batch:1.0 /data/normal.csv /out/normal-results.csv
+          diff -u evidence/normal-results.csv /tmp/ci-out/normal-results.csv
