@@ -1,0 +1,36 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.1, pluggy-1.6.0 -- /opt/python-venv/sccm-4910/bin/python3
+cachedir: .pytest_cache
+rootdir: /home/ifada/h-drive/calculator
+collecting ... collected 18 items
+
+test_batch_calculator.py::test_process_add_missing PASSED                [  5%]
+test_batch_calculator.py::test_process_subtract PASSED                   [ 11%]
+test_batch_calculator.py::test_process_multiply PASSED                   [ 16%]
+test_batch_calculator.py::test_process_divide PASSED                     [ 22%]
+test_batch_calculator.py::test_process_negatives_and_decimals PASSED     [ 27%]
+test_batch_calculator.py::test_process_whitespace_trimmed PASSED         [ 33%]
+test_batch_calculator.py::test_process_zero_operand PASSED               [ 38%]
+test_batch_calculator.py::test_error_unknown_operation PASSED            [ 44%]
+test_batch_calculator.py::test_error_invalid_number PASSED               [ 50%]
+test_batch_calculator.py::test_error_division_by_zero PASSED             [ 55%]
+test_batch_calculator.py::test_error_priority PASSED                     [ 61%]
+test_batch_calculator.py::test_temp_fail FAILED                          [ 66%]
+test_calculator.py::test_add PASSED                                      [ 72%]
+test_calculator.py::test_divide PASSED                                   [ 77%]
+test_calculator.py::test_subtract PASSED                                 [ 83%]
+test_calculator.py::test_multiply PASSED                                 [ 88%]
+test_calculator.py::test_divide_uneven PASSED                            [ 94%]
+test_calculator.py::test_CircleArea PASSED                               [100%]
+
+=================================== FAILURES ===================================
+________________________________ test_temp_fail ________________________________
+
+    def test_temp_fail():
+>       assert False
+E       assert False
+
+test_batch_calculator.py:66: AssertionError
+=========================== short test summary info ============================
+FAILED test_batch_calculator.py::test_temp_fail - assert False
+========================= 1 failed, 17 passed in 0.13s =========================
